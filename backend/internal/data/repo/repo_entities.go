@@ -468,7 +468,7 @@ func (r *EntityRepository) getOneTx(ctx context.Context, tx *ent.Tx, where ...pr
 		WithEntityType().
 		WithGroup().
 		WithChildren(func(eq *ent.EntityQuery) {
-			eq.WithEntityType()
+			eq.WithEntityType().WithTag()
 		}).
 		WithAttachments().
 		Only(ctx)

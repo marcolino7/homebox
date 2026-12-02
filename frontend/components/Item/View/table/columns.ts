@@ -8,6 +8,7 @@ import type { EntitySummary } from "~/lib/api/types/data-contracts";
 
 import Currency from "~/components/global/Currency.vue";
 import DateTime from "~/components/global/DateTime.vue";
+import TagChip from "~/components/Tag/Chip.vue";
 import { cn } from "~/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -176,6 +177,18 @@ export function makeColumns({
         }
         return h("div", { class: "text-sm text-muted-foreground" }, "");
       },
+    },
+    {
+      id: "tags",
+      accessorKey: "tags",
+      enableSorting: false,
+      header: () => h("span", { class: "text-sm font-medium" }, t("items.tags")),
+      cell: ({ row }) =>
+        h(
+          "div",
+          { class: "flex flex-wrap gap-1" },
+          ((row.original as EntitySummary).tags ?? []).map(tag => h(TagChip, { key: tag.id, tag, size: "sm" }))
+        ),
     },
     {
       id: "archived",

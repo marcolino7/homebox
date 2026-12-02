@@ -25,6 +25,13 @@
         </h2>
       </div>
     </NuxtLink>
+    <div
+      v-if="location.tags && location.tags.length > 0"
+      class="flex flex-wrap justify-center gap-1"
+      :class="{ 'px-4 pb-3': !dense, 'px-3 pb-2': dense }"
+    >
+      <TagChip v-for="tag in location.tags" :key="tag.id" :tag="tag" size="sm" />
+    </div>
   </Card>
 </template>
 
@@ -34,6 +41,7 @@
   import MdiMapMarkerOutline from "~icons/mdi/map-marker-outline";
   import { Card } from "@/components/ui/card";
   import { Badge } from "@/components/ui/badge";
+  import TagChip from "@/components/Tag/Chip.vue";
 
   const props = defineProps({
     location: {

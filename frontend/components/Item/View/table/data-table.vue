@@ -45,16 +45,20 @@
   const tableHeadersData = preferences.value.tableHeaders;
   const defaultVisible = ["name", "quantity", "insured", "purchasePrice"];
 
-  const tableHeaders = computed(
-    () =>
-      tableHeadersData ??
-      props.columns
-        .filter(c => c.enableHiding !== false)
-        .map(c => ({
-          value: c.id!,
-          enabled: defaultVisible.includes(c.id ?? ""),
-        }))
-  );
+  const tableHeaders = computed(() => {
+    const available = props.columns
+      .filter(c => c.enableHiding !== false)
+      .map(c => ({
+        value: c.id! as keyof EntitySummary,
+        enabled: defaultVisible.includes(c.id ?? ""),
+      }));
+    if (!tableHeadersData) {
+      return available;
+    }
+    // columns added after the preferences were saved are appended, so they show up in the settings
+    const saved = new Set<string>(tableHeadersData.map(h => h.value));
+    return [...tableHeadersData, ...available.filter(h => !saved.has(h.value))];
+  });
 
   const sorting = ref<SortingState>([]);
   const columnOrder = ref<string[]>([
