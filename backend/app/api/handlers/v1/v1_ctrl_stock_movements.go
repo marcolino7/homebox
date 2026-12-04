@@ -53,6 +53,32 @@ func (ctrl *V1Controller) HandleStockMovementCreate() errchain.HandlerFunc {
 	return adapters.ActionID("id", fn, http.StatusCreated)
 }
 
+// HandleStockMovementDelete godoc
+//
+//	@Summary	Delete Stock Movement
+//	@Tags		Item Stock Movements
+//	@Param		id			path	string	true	"Item ID"
+//	@Param		movement_id	path	string	true	"Movement ID"
+//	@Success	204
+//	@Router		/v1/entities/{id}/stock-movements/{movement_id} [DELETE]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleStockMovementDelete() errchain.HandlerFunc {
+	fn := func(r *http.Request, itemID uuid.UUID) (any, error) {
+		movementID, err := ctrl.routeUUID(r, "movement_id")
+		if err != nil {
+			return nil, err
+		}
+		auth := services.NewContext(r.Context())
+		err = ctrl.repo.StockMovements.Delete(auth, auth.GID, itemID, movementID)
+		if errors.Is(err, repo.ErrInvalidStockMovement) {
+			return nil, validate.NewRequestError(err, http.StatusUnprocessableEntity)
+		}
+		return nil, err
+	}
+
+	return adapters.CommandID("id", fn, http.StatusNoContent)
+}
+
 // userDisplayName returns the name to store as author of a stock movement.
 func userDisplayName(auth services.Context) string {
 	if auth.User != nil {

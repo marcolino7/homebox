@@ -7,6 +7,7 @@
   import BaseCard from "@/components/Base/Card.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import { toast } from "@/components/ui/sonner";
+  import MdiDelete from "~icons/mdi/delete";
 
   const props = defineProps<{
     itemId: string;
@@ -15,6 +16,7 @@
 
   const api = useUserApi();
   const { t } = useI18n();
+  const confirm = useConfirm();
 
   const { data: movements, refresh } = useAsyncData(`stock-movements-${props.itemId}`, async () => {
     const { data, error } = await api.items.stockMovements.getLog(props.itemId);
@@ -52,6 +54,23 @@
     }
     toast.success(t("stock_movements.toast.created"));
     form.comment = "";
+    await refresh();
+    try {
+      await refreshNuxtData();
+    } catch {
+      // the movements list is already up to date
+    }
+  }
+
+  async function remove(movementId: string) {
+    const { isCanceled } = await confirm.open(t("stock_movements.delete_confirm"));
+    if (isCanceled) return;
+    const { error } = await api.items.stockMovements.delete(props.itemId, movementId);
+    if (error) {
+      toast.error(t("stock_movements.toast.failed_delete"));
+      return;
+    }
+    toast.success(t("stock_movements.toast.deleted"));
     await refresh();
     try {
       await refreshNuxtData();
@@ -111,6 +130,18 @@
         <span class="text-sm">{{ fmtDateSmart(m.occurredAt) }}</span>
         <span v-if="m.performedBy" class="text-sm text-muted-foreground">{{ m.performedBy }}</span>
         <span v-if="m.comment" class="text-sm">{{ m.comment }}</span>
+        <Button
+          v-if="m.type !== 'initial'"
+          type="button"
+          size="icon"
+          variant="ghost"
+          class="ml-auto size-8"
+          :title="$t('stock_movements.delete')"
+          :aria-label="$t('stock_movements.delete')"
+          @click="remove(m.id)"
+        >
+          <MdiDelete class="size-4" />
+        </Button>
       </div>
     </BaseCard>
   </section>

@@ -753,6 +753,8 @@
     "stock_movements": {
         "add": "Add movement",
         "current_quantity": "Current quantity",
+        "delete": "Delete movement",
+        "delete_confirm": "Delete this movement? Its effect on the quantity will be reverted.",
         "empty": "No movements recorded for this item yet.",
         "field": {
             "clear_note": "Clear note",
@@ -766,6 +768,8 @@
         "title": "Movements",
         "toast": {
             "created": "Movement recorded",
+            "deleted": "Movement deleted",
+            "failed_delete": "Failed to delete the movement",
             "failed_create": "Failed to record the movement",
             "failed_load": "Failed to load the movements"
         },

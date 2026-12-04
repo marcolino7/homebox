@@ -115,6 +115,10 @@ export class ItemStockMovementsAPI extends BaseAPI {
     return this.http.get<StockMovement[]>({ url: route(`/entities/${itemId}/stock-movements`) });
   }
 
+  delete(itemId: string, movementId: string) {
+    return this.http.delete<void>({ url: route(`/entities/${itemId}/stock-movements/${movementId}`) });
+  }
+
   create(itemId: string, data: StockMovementCreate) {
     return this.http.post<StockMovementCreate, StockMovement>({
       url: route(`/entities/${itemId}/stock-movements`),

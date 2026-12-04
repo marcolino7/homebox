@@ -226,3 +226,81 @@ func (r *StockMovementRepository) RecordChange(ctx context.Context, entityID uui
 		SetPerformedBy(performedBy).
 		Exec(ctx)
 }
+
+// Delete removes a movement and reverts its effect on the quantity.
+//
+// The running totals of the later movements are shifted back. An adjustment
+// sets an absolute quantity, so when one follows the deleted entry only its
+// delta changes and the current quantity of the entity is left as it is.
+// The initial quantity entry can't be deleted.
+func (r *StockMovementRepository) Delete(ctx context.Context, gid, entityID, movementID uuid.UUID) error {
+	if err := r.owned(ctx, gid, entityID); err != nil {
+		return err
+	}
+
+	tx, err := r.db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	// oldest first, the reverse of List
+	rows, err := tx.StockMovement.Query().
+		Where(stockmovement.EntityID(entityID)).
+		Order(ent.Asc(stockmovement.FieldOccurredAt), ent.Asc(stockmovement.FieldCreatedAt)).
+		All(ctx)
+	if err != nil {
+		return err
+	}
+
+	idx := -1
+	for i, m := range rows {
+		if m.ID == movementID {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return &ent.NotFoundError{}
+	}
+	target := rows[idx]
+	if target.MovementType == StockMovementInitial {
+		return fmt.Errorf("%w: the initial quantity can't be deleted", ErrInvalidStockMovement)
+	}
+
+	delta := target.Quantity
+	absorbed := false
+	for _, m := range rows[idx+1:] {
+		if m.MovementType == StockMovementAdjustment {
+			if err := tx.StockMovement.UpdateOneID(m.ID).SetQuantity(m.Quantity + delta).Exec(ctx); err != nil {
+				return err
+			}
+			absorbed = true
+			break
+		}
+		if m.QuantityAfter != nil {
+			if err := tx.StockMovement.UpdateOneID(m.ID).SetQuantityAfter(*m.QuantityAfter - delta).Exec(ctx); err != nil {
+				return err
+			}
+		}
+	}
+
+	if !absorbed {
+		cur, err := tx.Entity.Query().Where(entity.ID(entityID)).Select(entity.FieldQuantity).Only(ctx)
+		if err != nil {
+			return err
+		}
+		next := cur.Quantity - delta
+		if next < -1e-9 {
+			return fmt.Errorf("%w: the quantity would become negative", ErrInvalidStockMovement)
+		}
+		if err := tx.Entity.UpdateOneID(entityID).SetQuantity(math.Max(next, 0)).Exec(ctx); err != nil {
+			return err
+		}
+	}
+
+	if err := tx.StockMovement.DeleteOneID(movementID).Exec(ctx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}

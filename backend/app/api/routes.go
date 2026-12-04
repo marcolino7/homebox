@@ -227,6 +227,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		// Entity stock movements endpoints
 		r.Get("/entities/{id}/stock-movements", chain.ToHandlerFunc(v1Ctrl.HandleStockMovementsGet(), userMW...))
 		r.Post("/entities/{id}/stock-movements", chain.ToHandlerFunc(v1Ctrl.HandleStockMovementCreate(), userMW...))
+		r.Delete("/entities/{id}/stock-movements/{movement_id}", chain.ToHandlerFunc(v1Ctrl.HandleStockMovementDelete(), userMW...))
 
 		r.Get("/assets/{id}", chain.ToHandlerFunc(v1Ctrl.HandleAssetGet(), userMW...))
 
