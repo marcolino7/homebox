@@ -755,7 +755,8 @@
         "current_quantity": "Current quantity",
         "empty": "No movements recorded for this item yet.",
         "field": {
-            "note_placeholder": "Optional note for the next +/-",
+            "clear_note": "Clear note",
+            "note_placeholder": "Optional note for +/-",
             "comment": "Comment",
             "new_quantity": "New quantity",
             "quantity": "Quantity",

@@ -7,6 +7,7 @@
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
+  import MdiClose from "~icons/mdi/close";
   import MdiDelete from "~icons/mdi/delete";
   import MdiPlusBoxMultipleOutline from "~icons/mdi/plus-box-multiple-outline";
   import MdiContentSaveEdit from "~icons/mdi/content-save-edit";
@@ -93,7 +94,9 @@
     lastRoute.value = route.fullPath;
   });
 
+  // kept across +/- presses; cleared by the user or when switching item
   const movementNote = ref("");
+  watch(itemId, () => (movementNote.value = ""));
 
   async function adjustQuantity(amount: number) {
     if (!item.value) {
@@ -119,7 +122,6 @@
 
     if (resp.data) {
       item.value = resp.data;
-      movementNote.value = "";
     }
   }
 
@@ -797,7 +799,8 @@
               <div class="flex items-center">
                 {{ detail.text }}
                 <span
-                  class="my-0 ml-4 inline-flex gap-2 opacity-10 transition-opacity duration-75 group-hover:opacity-100"
+                  class="my-0 ml-4 inline-flex gap-2 transition-opacity duration-75 group-hover:opacity-100"
+                  :class="movementNote ? 'opacity-100' : 'opacity-10'"
                 >
                   <Button size="icon" variant="outline" class="size-8 rounded-full" @click="adjustQuantity(-1)">
                     <MdiMinus class="size-3" />
@@ -812,6 +815,18 @@
                     :placeholder="$t('stock_movements.field.note_placeholder')"
                     class="h-8 w-48 rounded-md border bg-background px-2 text-sm"
                   />
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    class="size-8 rounded-full"
+                    :disabled="!movementNote"
+                    :title="$t('stock_movements.field.clear_note')"
+                    :aria-label="$t('stock_movements.field.clear_note')"
+                    @click="movementNote = ''"
+                  >
+                    <MdiClose class="size-3" />
+                  </Button>
                 </span>
               </div>
             </template>
